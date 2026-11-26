@@ -1,10 +1,10 @@
 package com.example.practicadoskotlin.data
 
-import com.example.practicadoskotlin.modelo.BebidaDTO
-import com.example.practicadoskotlin.modelo.IngredienteDTO
-import com.example.practicadoskotlin.modelo.PastaDTO
-import com.example.practicadoskotlin.modelo.PizzaDTO
-import com.example.practicadoskotlin.modelo.SIZE
+import com.example.practicadoskotlin.data.modelo.BebidaDTO
+import com.example.practicadoskotlin.data.modelo.IngredienteDTO
+import com.example.practicadoskotlin.data.modelo.PastaDTO
+import com.example.practicadoskotlin.data.modelo.PizzaDTO
+import com.example.practicadoskotlin.data.modelo.SIZE
 
 object ProductosMock {
 

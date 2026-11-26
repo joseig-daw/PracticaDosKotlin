@@ -2,11 +2,15 @@ package com.example.practicadoskotlin.ui.login
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
-import com.example.practicadoskotlin.modelo.LoginDTO
+import androidx.lifecycle.viewModelScope
+import com.example.practicadoskotlin.data.modelo.LoginDTO
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 class LoginViewModel : ViewModel() {
 
@@ -24,8 +28,17 @@ class LoginViewModel : ViewModel() {
     fun onTogglePasswordVisible() {
         _uiState.update { it.copy(passwordVisible = !it.passwordVisible) }
     }
-
+    suspend fun esperarCincoSegundos() {
+        //Bloqueo explícito del hilo
+        Log.d("hilos","Hilo bloqueado durante 5 segundos")
+        delay(10000)
+        Log.d("hilos","Fin del bloqueo")
+    }
     fun onLoginClick() {
+        viewModelScope.launch(Dispatchers.Main)
+        { //Lanza una corutina de IO, bloqueando el hilo secundario pero liberando el principal
+            esperarCincoSegundos()
+        }
         val s = _uiState.value
         if (!s.botonHabilitado) return
 

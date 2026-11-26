@@ -1,6 +1,6 @@
 package com.example.practicadoskotlin.ui.home
 
-import com.example.practicadoskotlin.modelo.SIZE
+import com.example.practicadoskotlin.data.modelo.SIZE
 
 fun SIZE.etiqueta(): String = when (this) {
     SIZE.PEQUENIO -> "Pequeño"

@@ -28,7 +28,7 @@ class MainActivity : ComponentActivity() {
             AppTheme(
             ) {
                 val navController = rememberNavController()
-                NavHost(navController, startDestination = "home") {
+                NavHost(navController, startDestination = "login") {
                     composable("login") {
                         LoginScreen(onGoToRegister = { navController.navigate("register") })
                     }

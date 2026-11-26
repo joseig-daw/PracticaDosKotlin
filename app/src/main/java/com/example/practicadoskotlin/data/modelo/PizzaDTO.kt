@@ -1,4 +1,4 @@
-package com.example.practicadoskotlin.modelo
+package com.example.practicadoskotlin.data.modelo
 
 data class PizzaDTO(
     override val id: Int,

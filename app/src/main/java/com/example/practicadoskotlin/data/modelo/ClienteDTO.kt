@@ -1,4 +1,4 @@
-package com.example.practicadoskotlin.modelo
+package com.example.practicadoskotlin.data.modelo
 data class ClienteDTO(
     val id: Int,
     val dni: String,
