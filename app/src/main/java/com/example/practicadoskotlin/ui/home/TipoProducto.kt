@@ -10,11 +10,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.example.practicadoskotlin.data.modelo.BebidaDTO
-import com.example.practicadoskotlin.data.modelo.PastaDTO
-import com.example.practicadoskotlin.data.modelo.PizzaDTO
-import com.example.practicadoskotlin.data.modelo.ProductoDTO
-import com.example.practicadoskotlin.data.modelo.SIZE
+import com.example.practicadoskotlin.modelo.BebidaDTO
+import com.example.practicadoskotlin.modelo.PastaDTO
+import com.example.practicadoskotlin.modelo.PizzaDTO
+import com.example.practicadoskotlin.modelo.ProductoDTO
+import com.example.practicadoskotlin.modelo.SIZE
 
 enum class TipoProducto(val titulo: String, val singular: String) {
     PIZZA("Pizzas", "Pizza"),

@@ -2,7 +2,7 @@ package com.example.practicadoskotlin.ui.registro
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
-import com.example.practicadoskotlin.data.modelo.ClienteDTO
+import com.example.practicadoskotlin.modelo.ClienteDTO
 import com.example.practicadoskotlin.ui.validadores.validarDni
 import com.example.practicadoskotlin.ui.validadores.validarEmail
 import com.example.practicadoskotlin.ui.validadores.validarNombre
