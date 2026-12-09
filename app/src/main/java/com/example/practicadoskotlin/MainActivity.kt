@@ -16,27 +16,42 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.compose.AppTheme
+import com.example.practicadoskotlin.navigation.AppNavigation
 import com.example.practicadoskotlin.ui.home.HomeScreen
 import com.example.practicadoskotlin.ui.login.LoginScreen
 import com.example.practicadoskotlin.ui.registro.RegistroScreen
+
+//class MainActivity : ComponentActivity() {
+//    override fun onCreate(savedInstanceState: Bundle?) {
+//        super.onCreate(savedInstanceState)
+//        enableEdgeToEdge()
+//        setContent {
+//            AppTheme(
+//            ) {
+//                val navController = rememberNavController()
+//                NavHost(navController, startDestination = "home") {
+//                    composable("login") {
+//                        LoginScreen(onGoToRegister = { navController.navigate("register") })
+//                    }
+//                    composable("register") {
+//                        RegistroScreen()
+//                    }
+//                    composable("home") { HomeScreen() }
+//                }
+//            }
+//        }
+//    }
+//}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            AppTheme(
-            ) {
+            AppTheme {
+                // MainActivity solo crea el controlador y se lo pasa a AppNavigation.
                 val navController = rememberNavController()
-                NavHost(navController, startDestination = "home") {
-                    composable("login") {
-                        LoginScreen(onGoToRegister = { navController.navigate("register") })
-                    }
-                    composable("register") {
-                        RegistroScreen()
-                    }
-                    composable("home") { HomeScreen() }
-                }
+                AppNavigation(navController = navController)
             }
         }
     }

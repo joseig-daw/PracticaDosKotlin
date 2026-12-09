@@ -1,7 +1,6 @@
 package com.example.practicadoskotlin.ui.home
 
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -31,7 +29,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,38 +45,100 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.practicadoskotlin.modelo.BebidaDTO
-import com.example.practicadoskotlin.modelo.IngredienteDTO
 import com.example.practicadoskotlin.modelo.PastaDTO
 import com.example.practicadoskotlin.modelo.PizzaDTO
 import com.example.practicadoskotlin.modelo.ProductoDTO
 import com.example.practicadoskotlin.modelo.SIZE
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.navigation.NavController
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.DrawerState
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.rememberCoroutineScope
+import com.example.practicadoskotlin.navigation.CarritoRoute
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 private fun Double.euros(): String = "%.2f €".format(this)
 
+// 2) HomeScreen pasa a ser el "marco": Drawer + Scaffold (apuntes 4.2)
 @Composable
-fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
+fun HomeScreen(navController: NavController, viewModel: HomeViewModel) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = { Drawer(navController, drawerState, scope) }
+    ) {
+        Scaffold(
+            topBar = {
+                HomeTopBar(
+                    totalProductos = uiState.totalProductos,
+                    drawerState = drawerState,
+                    scope = scope,
+                    onCarritoClick = { navController.navigate(CarritoRoute) { launchSingleTop = true } }
+                )
+            }
+        ) { padding ->
+            Home(viewModel = viewModel, modifier = Modifier.padding(padding))
+        }
+    }
+}
+
+// 3) TopBar: botón de menú a la izquierda, carrito con Badge a la derecha
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HomeTopBar(
+    totalProductos: Int,
+    drawerState: DrawerState,
+    scope: CoroutineScope,
+    onCarritoClick: () -> Unit
+) {
+    TopAppBar(
+        title = { Text("Pizzería") },
+        navigationIcon = {
+            IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                Icon(Icons.Filled.Menu, contentDescription = "Abrir menú")
+            }
+        },
+        actions = {
+            IconButton(onClick = onCarritoClick) {
+                CarritoIcono(totalProductos)      // tu función de siempre
+            }
+        }
+    )
+}
+
+// 4) Tu antiguo HomeScreen se renombra a Home y recibe un modifier.
+//    Cambios dentro:
+//      - firma nueva
+//      - el Column usa `modifier.fillMaxSize()` en vez de `.statusBarsPadding()`
+//        (ahora el Scaffold ya deja hueco para la TopBar y la barra de estado)
+//      - se BORRA el Row con "Catálogo de Productos" + CarritoIcono, porque ya está en la TopBar
+@Composable
+private fun Home(viewModel: HomeViewModel, modifier: Modifier = Modifier) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
@@ -93,28 +152,13 @@ fun HomeScreen(viewModel: HomeViewModel = viewModel()) {
     }
 
     if (uiState.cargando) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
         return
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Catálogo de Productos", style = MaterialTheme.typography.titleLarge)
-            CarritoIcono(uiState.totalProductos)
-        }
-
+    Column(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(bottom = 16.dp),

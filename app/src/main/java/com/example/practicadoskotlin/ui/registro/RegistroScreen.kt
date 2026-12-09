@@ -19,7 +19,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,12 +32,23 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import com.example.practicadoskotlin.R
+import com.example.practicadoskotlin.navigation.HomeRoute
+import com.example.practicadoskotlin.navigation.LoginRoute
 
 @Composable
-fun RegistroScreen(viewModel: RegistroViewModel = viewModel()) {
+fun RegistroScreen(navController: NavController,
+                   viewModel: RegistroViewModel = viewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    LaunchedEffect(uiState.registroCompletado) {
+        if (uiState.registroCompletado) {
+            navController.navigate(HomeRoute) {
+                popUpTo<LoginRoute> { inclusive = true }
+            }
+        }
+    }
     val transformacion =
         if (uiState.passwordVisible) VisualTransformation.None
         else PasswordVisualTransformation(mask = '*')
@@ -99,6 +112,12 @@ fun RegistroScreen(viewModel: RegistroViewModel = viewModel()) {
             enabled = uiState.botonHabilitado,
             modifier = Modifier.fillMaxWidth()
         ) { Text("Registrarse") }
+
+        TextButton(onClick = {
+            navController.navigate(LoginRoute) {
+                popUpTo<LoginRoute> { inclusive = true }
+            }
+        }) { Text("¿Ya tienes cuenta? Inicia sesión") }
     }
 }
 

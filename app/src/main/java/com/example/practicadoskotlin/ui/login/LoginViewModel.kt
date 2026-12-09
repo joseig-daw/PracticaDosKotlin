@@ -31,6 +31,7 @@ class LoginViewModel : ViewModel() {
 
         val loginDto = LoginDTO(email = s.email, password = s.password)
         Log.d("Login", loginDto.toString())
+        _uiState.update { it.copy(loginCorrecto = true)}
     }
 
     private fun recalcular(s: LoginUiState): LoginUiState =

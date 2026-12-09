@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,15 +32,26 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import com.example.practicadoskotlin.R
+import com.example.practicadoskotlin.navigation.HomeRoute
+import com.example.practicadoskotlin.navigation.LoginRoute
+import com.example.practicadoskotlin.navigation.RegistroRoute
 
 @Composable
 fun LoginScreen(
-    onGoToRegister: () -> Unit = {},
+    navController: NavController,
     viewModel: LoginViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    LaunchedEffect(uiState.loginCorrecto) {
+        if (uiState.loginCorrecto) {
+            navController.navigate(HomeRoute) {
+                popUpTo<LoginRoute> { inclusive = true }
+            }
+        }
+    }
     val transformacion =
         if (uiState.passwordVisible) VisualTransformation.None
         else PasswordVisualTransformation(mask = '*')
@@ -101,7 +113,7 @@ fun LoginScreen(
             modifier = Modifier.fillMaxWidth()
         ) { Text("Login") }
 
-        TextButton(onClick = onGoToRegister) {
+        TextButton(onClick = { navController.navigate(RegistroRoute) }) {
             Text("¿No tienes cuenta? Regístrate")
         }
     }
