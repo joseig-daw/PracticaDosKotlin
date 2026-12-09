@@ -1,4 +1,4 @@
-package com.example.practicadoskotlin.modelo
+package com.example.practicadoskotlin.data.modelo
 
 data class BebidaDTO(
     override val id: Int,

@@ -1,10 +1,10 @@
 package com.example.practicadoskotlin.ui.home
 
-import com.example.practicadoskotlin.modelo.BebidaDTO
-import com.example.practicadoskotlin.modelo.PastaDTO
-import com.example.practicadoskotlin.modelo.PizzaDTO
-import com.example.practicadoskotlin.modelo.ProductoDTO
-import com.example.practicadoskotlin.modelo.SIZE
+import com.example.practicadoskotlin.data.modelo.BebidaDTO
+import com.example.practicadoskotlin.data.modelo.PastaDTO
+import com.example.practicadoskotlin.data.modelo.PizzaDTO
+import com.example.practicadoskotlin.data.modelo.ProductoDTO
+import com.example.practicadoskotlin.data.modelo.SIZE
 
 data class ItemCatalogo(
     val producto: ProductoDTO,

@@ -1,6 +1,5 @@
-package com.example.practicadoskotlin.modelo
+package com.example.practicadoskotlin.data.modelo
 
-import com.example.practicadoskotlin.modelo.ClienteDTO
 import java.util.Date
 
 data class PedidoDTO(
