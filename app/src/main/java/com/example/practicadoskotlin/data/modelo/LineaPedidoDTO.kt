@@ -1,19 +1,12 @@
 package com.example.practicadoskotlin.data.modelo
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class LineaPedidoDTO(
     val id: Int,
     val cantidad: Int,
-    val pedido: PedidoDTO,
-    val pizza: PizzaDTO? = null,
-    val pasta: PastaDTO? = null,
-    val bebida: BebidaDTO? = null
-){
-    // Evitan el bucle infinito Pedido -> Línea -> Pedido
-    override fun toString(): String =
-        "LineaPedidoDTO(id=$id, cantidad=$cantidad, pedidoId=${pedido.id}, " +
-                "pizza=$pizza, pasta=$pasta, bebida=$bebida)"
-
-    override fun equals(other: Any?): Boolean = other is LineaPedidoDTO && other.id == id
-
-    override fun hashCode(): Int = id
-}
+    val producto: ProductoDTO,
+    val precioUnitario: Double,
+    val subtotal: Double
+)

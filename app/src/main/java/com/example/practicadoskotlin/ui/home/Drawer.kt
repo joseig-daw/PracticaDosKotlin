@@ -37,7 +37,8 @@ import kotlinx.coroutines.launch
 fun Drawer(
     navController: NavController,
     drawerState: DrawerState,
-    scope: CoroutineScope
+    scope: CoroutineScope,
+    onCerrarSesion: () -> Unit
 ) {
     // Estado del diálogo (apuntes, apartado 3): true = se muestra
     var mostrarDialogo by remember { mutableStateOf(false) }
@@ -104,7 +105,7 @@ fun Drawer(
             confirmButton = {
                 TextButton(onClick = {
                     mostrarDialogo = false
-                    // (Fase REST: aquí también se vaciará la sesión del cliente)
+                    onCerrarSesion()          // vacía la sesión y el carrito
                     navController.navigate(LoginRoute) {
                         // Borra TODA la pila (Home, Carrito, Perfil...) antes de ir a Login
                         popUpTo(navController.graph.id) { inclusive = true }

@@ -1,6 +1,6 @@
 package com.example.practicadoskotlin.data
 
-import com.example.practicadoskotlin.modelo.ClienteDTO
+import com.example.practicadoskotlin.data.modelo.ClienteDTO
 
 object ClienteMock {
     val cliente = ClienteDTO(

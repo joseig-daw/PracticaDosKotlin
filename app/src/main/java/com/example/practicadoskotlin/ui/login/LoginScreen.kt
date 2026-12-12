@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +32,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.practicadoskotlin.R
 import com.example.practicadoskotlin.navigation.HomeRoute
@@ -41,7 +41,7 @@ import com.example.practicadoskotlin.navigation.RegistroRoute
 @Composable
 fun LoginScreen(
     navController: NavController,
-    viewModel: LoginViewModel = viewModel()
+    viewModel: LoginViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -91,6 +91,7 @@ fun LoginScreen(
             label = { Text("Email") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             singleLine = true,
+            enabled = !uiState.cargando,
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(12.dp))
@@ -103,17 +104,28 @@ fun LoginScreen(
             trailingIcon = iconoOjo,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
             singleLine = true,
+            enabled = !uiState.cargando,
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(16.dp))
+        uiState.error?.let { mensaje ->
+            Text(mensaje, color = MaterialTheme.colorScheme.error)
+            Spacer(Modifier.height(8.dp))
+        }
 
         Button(
             onClick = viewModel::onLoginClick,
-            enabled = uiState.botonHabilitado,
+            enabled = uiState.botonHabilitado && !uiState.cargando,
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Login") }
+        ) {
+            if (uiState.cargando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            else Text("Login")
+        }
 
-        TextButton(onClick = { navController.navigate(RegistroRoute) }) {
+        TextButton(
+            onClick = { navController.navigate(RegistroRoute) },
+            enabled = !uiState.cargando
+        ) {
             Text("¿No tienes cuenta? Regístrate")
         }
     }

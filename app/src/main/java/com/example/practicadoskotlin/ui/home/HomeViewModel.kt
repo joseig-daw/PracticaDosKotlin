@@ -1,58 +1,77 @@
 package com.example.practicadoskotlin.ui.home
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.practicadoskotlin.data.ClienteMock
-import com.example.practicadoskotlin.data.ProductosMock
-import com.example.practicadoskotlin.modelo.BebidaDTO
-import com.example.practicadoskotlin.modelo.EstadoPedido
-import com.example.practicadoskotlin.modelo.LineaPedidoDTO
-import com.example.practicadoskotlin.modelo.PastaDTO
-import com.example.practicadoskotlin.modelo.PedidoDTO
-import com.example.practicadoskotlin.modelo.PizzaDTO
-import com.example.practicadoskotlin.modelo.ProductoDTO
-import com.example.practicadoskotlin.modelo.SIZE
-import kotlinx.coroutines.delay
+import com.example.practicadoskotlin.data.modelo.SIZE
+import com.example.practicadoskotlin.data.repositories.PedidoRepository
+import com.example.practicadoskotlin.data.repositories.ProductoRepository
+import com.example.practicadoskotlin.data.repositories.SesionRepository
+import com.example.practicadoskotlin.data.repositories.mensajeError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.util.Date
 
-class HomeViewModel : ViewModel() {
+class HomeViewModel(
+    private val productoRepository: ProductoRepository,
+    private val pedidoRepository: PedidoRepository,
+    private val sesionRepository: SesionRepository
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
-    // El pedido actual (el "carrito"). Vive aquí, no en el UiState.
-    private val pedido = PedidoDTO(
-        id = 1,
-        fecha = Date(),
-        precioTotal = 0f,
-        estado = EstadoPedido.PENDIENTE,
-        cliente = ClienteMock.cliente
-    )
-    private var siguienteIdLinea = 1
-
     init {
         cargarProductos()
+        observarCarrito()
+        cargarCarrito()
     }
 
+    // ----- Catálogo -----
     private fun cargarProductos() {
         viewModelScope.launch {
-            _uiState.update { it.copy(cargando = true) }
-            delay(1000)
+            _uiState.update { it.copy(cargando = true, error = null) }
 
-            val productos = buildList<ProductoDTO> {
-                addAll(ProductosMock.pizzas)
-                addAll(ProductosMock.pastas)
-                addAll(ProductosMock.bebidas)
+            val response = productoRepository.getProductos().getOrNull()
+            val productos = response?.body()
+
+            if (response?.isSuccessful == true && productos != null) {
+                // Agrupa las variantes por nombre: "Pizza Pepperoni" x3 → 1 tarjeta
+                val items = productos.groupBy { it.nombre }.values.map { ItemCatalogo(it) }
+                _uiState.update { it.copy(cargando = false, items = items) }
+            } else {
+                val mensaje = if (response == null)
+                    "No se pudo conectar con el servidor. Comprueba tu conexión."
+                else
+                    "No se pudieron cargar los productos (error ${response.code()})."
+                _uiState.update { it.copy(cargando = false, error = mensaje) }
             }
-            _uiState.update {
-                it.copy(cargando = false, items = productos.map { p -> ItemCatalogo(p) })
+        }
+    }
+
+    fun onReintentarClick() = cargarProductos()
+
+    // ----- Carrito -----
+    // Cada vez que el carrito del repository cambia, copiamos su resumen al UiState
+    private fun observarCarrito() {
+        viewModelScope.launch {
+            pedidoRepository.carrito.collect { carrito ->
+                _uiState.update {
+                    it.copy(
+                        totalProductos = carrito?.totalUnidades ?: 0,
+                        precioTotal = carrito?.precioTotal ?: 0.0
+                    )
+                }
             }
+        }
+    }
+
+    // Al entrar en Home, pedimos al servidor el carrito que ya tuviera el cliente
+    private fun cargarCarrito() {
+        val cliente = sesionRepository.cliente.value ?: return
+        viewModelScope.launch {
+            pedidoRepository.cargarCarrito(cliente.id)
         }
     }
 
@@ -64,59 +83,48 @@ class HomeViewModel : ViewModel() {
         actualizarItem(id) { it.copy(size = nuevoSize) }
 
     fun onAnadirClick(id: Int) {
-        val item = _uiState.value.items.firstOrNull { it.producto.id == id } ?: return
+        val item = _uiState.value.items.firstOrNull { it.idGrupo == id } ?: return
+        val cliente = sesionRepository.cliente.value ?: return
+        if (_uiState.value.anadiendo) return
 
-        // 1) Construir la LineaPedido y añadirla al Pedido
-        val linea = construirLinea(item)
-        pedido.lineaPedidos.add(linea)
-        pedido.precioTotal = pedido.lineaPedidos.sumOf { it.subtotal() }.toFloat()
+        viewModelScope.launch {
+            _uiState.update { it.copy(anadiendo = true) }
 
-        // 2) Mostrar ambos objetos en Logcat
-        Log.d("LineaPedido", linea.toString())
-        Log.d("Pedido", pedido.toString())
+            // item.producto es la variante del tamaño elegido: su id es el que va al servidor
+            val response = pedidoRepository
+                .anadirLinea(cliente.id, item.producto.id, item.cantidad)
+                .getOrNull()
 
-        // 3) Publicar el nuevo estado: badge + aviso del Toast
-        _uiState.update {
-            it.copy(
-                totalProductos = pedido.lineaPedidos.sumOf { l -> l.cantidad },
-                productosAnadidos = item.cantidad
-            )
+            when {
+                response == null -> mostrarMensajeError(
+                    "No se pudo conectar con el servidor. Comprueba tu conexión.")
+                response.isSuccessful ->
+                    _uiState.update { it.copy(anadiendo = false, productosAnadidos = item.cantidad) }
+                else -> mostrarMensajeError(
+                    response.mensajeError() ?: "No se pudo añadir al carrito (error ${response.code()}).")
+            }
         }
     }
 
     fun onToastMostrado() {
-        _uiState.update { it.copy(productosAnadidos = null) }
+        _uiState.update { it.copy(productosAnadidos = null, mensajeError = null) }
+    }
+
+    fun onCerrarSesion() {
+        sesionRepository.cerrarSesion()
+        pedidoRepository.vaciar()
     }
 
     // ----- Lógica interna -----
-    private fun construirLinea(item: ItemCatalogo): LineaPedidoDTO {
-        val idLinea = siguienteIdLinea++
-        return when (val p = item.producto) {
-            is PizzaDTO -> LineaPedidoDTO(
-                id = idLinea, cantidad = item.cantidad, pedido = pedido,
-                pizza = p.copy(size = item.size, precio = item.precioUnitario)
-            )
-            is PastaDTO -> LineaPedidoDTO(
-                id = idLinea, cantidad = item.cantidad, pedido = pedido,
-                pasta = p.copy(precio = item.precioUnitario)
-            )
-            is BebidaDTO -> LineaPedidoDTO(
-                id = idLinea, cantidad = item.cantidad, pedido = pedido,
-                bebida = p.copy(size = item.size, precio = item.precioUnitario)
-            )
-        }
-    }
-
-    private fun LineaPedidoDTO.subtotal(): Double {
-        val precioUnitario = pizza?.precio ?: pasta?.precio ?: bebida?.precio ?: 0.0
-        return precioUnitario * cantidad
+    private fun mostrarMensajeError(mensaje: String) {
+        _uiState.update { it.copy(anadiendo = false, mensajeError = mensaje) }
     }
 
     private fun actualizarItem(id: Int, cambio: (ItemCatalogo) -> ItemCatalogo) {
         _uiState.update { estado ->
             estado.copy(
                 items = estado.items.map { item ->
-                    if (item.producto.id == id) cambio(item) else item
+                    if (item.idGrupo == id) cambio(item) else item
                 }
             )
         }

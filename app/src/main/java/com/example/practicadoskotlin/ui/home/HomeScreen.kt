@@ -45,11 +45,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.practicadoskotlin.modelo.BebidaDTO
-import com.example.practicadoskotlin.modelo.PastaDTO
-import com.example.practicadoskotlin.modelo.PizzaDTO
-import com.example.practicadoskotlin.modelo.ProductoDTO
-import com.example.practicadoskotlin.modelo.SIZE
+import com.example.practicadoskotlin.data.modelo.BebidaDTO
+import com.example.practicadoskotlin.data.modelo.PastaDTO
+import com.example.practicadoskotlin.data.modelo.PizzaDTO
+import com.example.practicadoskotlin.data.modelo.ProductoDTO
+import com.example.practicadoskotlin.data.modelo.SIZE
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.height
@@ -81,7 +81,7 @@ import kotlinx.coroutines.launch
 
 private fun Double.euros(): String = "%.2f €".format(this)
 
-// 2) HomeScreen pasa a ser el "marco": Drawer + Scaffold (apuntes 4.2)
+// Marco de Home: Drawer + Scaffold con TopBar (apuntes 4.2)
 @Composable
 fun HomeScreen(navController: NavController, viewModel: HomeViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -90,15 +90,22 @@ fun HomeScreen(navController: NavController, viewModel: HomeViewModel) {
 
     ModalNavigationDrawer(
         drawerState = drawerState,
-        drawerContent = { Drawer(navController, drawerState, scope) }
+        drawerContent = {
+            Drawer(navController, drawerState, scope, onCerrarSesion = viewModel::onCerrarSesion)
+        }
     ) {
         Scaffold(
             topBar = {
                 HomeTopBar(
                     totalProductos = uiState.totalProductos,
+                    precioTotal = uiState.precioTotal,
                     drawerState = drawerState,
                     scope = scope,
-                    onCarritoClick = { navController.navigate(CarritoRoute) { launchSingleTop = true } }
+                    onCarritoClick = {
+                        navController.navigate(CarritoRoute) {
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
         ) { padding ->
@@ -112,6 +119,7 @@ fun HomeScreen(navController: NavController, viewModel: HomeViewModel) {
 @Composable
 private fun HomeTopBar(
     totalProductos: Int,
+    precioTotal: Double,
     drawerState: DrawerState,
     scope: CoroutineScope,
     onCarritoClick: () -> Unit
@@ -124,19 +132,16 @@ private fun HomeTopBar(
             }
         },
         actions = {
+            if (totalProductos > 0) {
+                Text(precioTotal.euros(), style = MaterialTheme.typography.titleMedium)
+            }
             IconButton(onClick = onCarritoClick) {
-                CarritoIcono(totalProductos)      // tu función de siempre
+                CarritoIcono(totalProductos)
             }
         }
     )
 }
 
-// 4) Tu antiguo HomeScreen se renombra a Home y recibe un modifier.
-//    Cambios dentro:
-//      - firma nueva
-//      - el Column usa `modifier.fillMaxSize()` en vez de `.statusBarsPadding()`
-//        (ahora el Scaffold ya deja hueco para la TopBar y la barra de estado)
-//      - se BORRA el Row con "Catálogo de Productos" + CarritoIcono, porque ya está en la TopBar
 @Composable
 private fun Home(viewModel: HomeViewModel, modifier: Modifier = Modifier) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -150,10 +155,32 @@ private fun Home(viewModel: HomeViewModel, modifier: Modifier = Modifier) {
             viewModel.onToastMostrado()
         }
     }
+    LaunchedEffect(uiState.mensajeError) {
+        uiState.mensajeError?.let { mensaje ->
+            Toast.makeText(context, mensaje, Toast.LENGTH_LONG).show()
+            viewModel.onToastMostrado()
+        }
+    }
 
     if (uiState.cargando) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
+        }
+        return
+    }
+
+    // NUEVO: si la petición falló, mensaje + botón para reintentar
+    uiState.error?.let { mensaje ->
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(mensaje, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(16.dp))
+            Button(onClick = viewModel::onReintentarClick) { Text("Reintentar") }
         }
         return
     }
@@ -164,12 +191,18 @@ private fun Home(viewModel: HomeViewModel, modifier: Modifier = Modifier) {
             contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            seccion(TipoProducto.PIZZA, uiState.pizzas, viewModel::onCantidadChange,
-                viewModel::onSizeChange, viewModel::onAnadirClick)
-            seccion(TipoProducto.PASTA, uiState.pastas, viewModel::onCantidadChange,
-                viewModel::onSizeChange, viewModel::onAnadirClick)
-            seccion(TipoProducto.BEBIDA, uiState.bebidas, viewModel::onCantidadChange,
-                viewModel::onSizeChange, viewModel::onAnadirClick)
+            seccion(
+                TipoProducto.PIZZA, uiState.pizzas, viewModel::onCantidadChange,
+                viewModel::onSizeChange, viewModel::onAnadirClick, uiState.anadiendo
+            )
+            seccion(
+                TipoProducto.PASTA, uiState.pastas, viewModel::onCantidadChange,
+                viewModel::onSizeChange, viewModel::onAnadirClick, uiState.anadiendo
+            )
+            seccion(
+                TipoProducto.BEBIDA, uiState.bebidas, viewModel::onCantidadChange,
+                viewModel::onSizeChange, viewModel::onAnadirClick, uiState.anadiendo
+            )
         }
     }
 }
@@ -188,7 +221,8 @@ private fun LazyListScope.seccion(
     lista: List<ItemCatalogo>,
     onCantidadChange: (Int, Int) -> Unit,
     onSizeChange: (Int, SIZE) -> Unit,
-    onAnadirClick: (Int) -> Unit
+    onAnadirClick: (Int) -> Unit,
+    anadiendo: Boolean
 ) {
     if (lista.isEmpty()) return
 
@@ -203,12 +237,13 @@ private fun LazyListScope.seccion(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(lista, key = { it.producto.id }) { item ->
+            items(lista, key = { it.idGrupo }) { item ->
                 ProductoCard(
                     item = item,
-                    onCantidadChange = { onCantidadChange(item.producto.id, it) },
-                    onSizeChange = { onSizeChange(item.producto.id, it) },
-                    onAnadirClick = { onAnadirClick(item.producto.id) },
+                    onCantidadChange = { onCantidadChange(item.idGrupo, it) },
+                    onSizeChange = { onSizeChange(item.idGrupo, it) },
+                    onAnadirClick = { onAnadirClick(item.idGrupo) },
+                    anadiendo = anadiendo,
                     modifier = Modifier.width(320.dp)
                 )
             }
@@ -279,6 +314,7 @@ fun ProductoCard(
     onCantidadChange: (Int) -> Unit,
     onSizeChange: (SIZE) -> Unit,
     onAnadirClick: () -> Unit,
+    anadiendo: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val tipo = item.producto.tipo()
@@ -303,8 +339,9 @@ fun ProductoCard(
 
             InfoProducto(item.producto)
 
-            SelectorTamano(tipo, item.size, onSizeChange)
-
+            if (item.tamanos.size > 1) {
+                SelectorTamano(tipo, item.size, item.tamanos, onSizeChange)
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -314,6 +351,7 @@ fun ProductoCard(
 
                 Button(
                     onClick = onAnadirClick,
+                    enabled = !anadiendo,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .weight(1f)
@@ -451,6 +489,7 @@ private fun InfoProducto(producto: ProductoDTO) {
 private fun SelectorTamano(
     tipo: TipoProducto,
     seleccionado: SIZE,
+    opciones: List<SIZE>,
     onSizeChange: (SIZE) -> Unit
 ) {
     val colores = MaterialTheme.colorScheme
@@ -463,7 +502,7 @@ private fun SelectorTamano(
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        SIZE.entries.forEach { size ->
+        opciones.forEach { size ->
             val activo = size == seleccionado
             val fondo by animateColorAsState(
                 if (activo) colores.primary else Color.Transparent,
@@ -515,7 +554,11 @@ private fun SelectorCantidad(cantidad: Int, onCantidadChange: (Int) -> Unit) {
             enabled = cantidad > 1,
             modifier = Modifier.size(34.dp)
         ) {
-            Icon(Icons.Filled.Remove, contentDescription = "Quitar una unidad", modifier = Modifier.size(18.dp))
+            Icon(
+                Icons.Filled.Remove,
+                contentDescription = "Quitar una unidad",
+                modifier = Modifier.size(18.dp)
+            )
         }
         Text(
             "$cantidad",
@@ -529,7 +572,11 @@ private fun SelectorCantidad(cantidad: Int, onCantidadChange: (Int) -> Unit) {
             enabled = cantidad < 10,
             modifier = Modifier.size(34.dp)
         ) {
-            Icon(Icons.Filled.Add, contentDescription = "Añadir una unidad", modifier = Modifier.size(18.dp))
+            Icon(
+                Icons.Filled.Add,
+                contentDescription = "Añadir una unidad",
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }

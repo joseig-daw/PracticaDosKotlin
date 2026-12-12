@@ -2,7 +2,11 @@ package com.example.practicadoskotlin.ui.registro
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
-import com.example.practicadoskotlin.modelo.ClienteDTO
+import androidx.lifecycle.viewModelScope
+import com.example.practicadoskotlin.data.modelo.ClienteDTO
+import com.example.practicadoskotlin.data.repositories.ClienteRepository
+import com.example.practicadoskotlin.data.repositories.SesionRepository
+import com.example.practicadoskotlin.data.repositories.mensajeError
 import com.example.practicadoskotlin.ui.validadores.validarDni
 import com.example.practicadoskotlin.ui.validadores.validarEmail
 import com.example.practicadoskotlin.ui.validadores.validarNombre
@@ -11,8 +15,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
-class RegistroViewModel : ViewModel() {
+class RegistroViewModel(
+    private val clienteRepository: ClienteRepository,
+    private val sesionRepository: SesionRepository
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(RegistroUiState())
     val uiState: StateFlow<RegistroUiState> = _uiState.asStateFlow()
@@ -31,19 +39,52 @@ class RegistroViewModel : ViewModel() {
 
     fun onRegistrarClick() {
         val s = _uiState.value
-        if (!s.botonHabilitado) return
+        if (!s.botonHabilitado || s.cargando) return
 
-        val usuarioDto = ClienteDTO(
-            id = 0,
-            dni = s.dni,
-            nombre = s.nombre,
-            direccion = s.direccion,
-            telefono = s.telefono,
-            email = s.email,
+        val nuevoCliente = ClienteDTO(
+            dni = s.dni.trim(),
+            nombre = s.nombre.trim(),
+            direccion = s.direccion.trim(),
+            telefono = s.telefono.trim(),
+            email = s.email.trim(),
             password = s.password
         )
-        Log.d("Registro", usuarioDto.toString())
-        _uiState.update { it.copy(registroCompletado = true) }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(cargando = true, error = null) }
+
+            val result = clienteRepository.registrar(nuevoCliente)
+            val response = result.getOrNull()
+            val cliente = response?.body()
+
+            when {
+                response == null -> {
+                    Log.e("VM", "Fallo en registro", result.exceptionOrNull())
+                    mostrarError("No se pudo conectar con el servidor. Comprueba tu conexión.")
+                }
+                response.isSuccessful && cliente != null -> {
+                    sesionRepository.iniciarSesion(cliente)   // registrado = sesión iniciada
+                    _uiState.update { it.copy(cargando = false, registroCompletado = true) }
+                }
+                response.code() == 400 -> {
+                    val mensaje = response.mensajeError() ?: "Revisa los datos introducidos"
+                    _uiState.update {
+                        it.copy(
+                            cargando = false,
+                            error = mensaje,
+                            // marca en rojo el campo concreto, además del mensaje general
+                            emailError = if (mensaje.contains("email", ignoreCase = true)) mensaje else it.emailError,
+                            dniError = if (mensaje.contains("DNI", ignoreCase = true)) mensaje else it.dniError
+                        )
+                    }
+                }
+                else -> mostrarError("Error del servidor (${response.code()}). Inténtalo más tarde.")
+            }
+        }
+    }
+
+    private fun mostrarError(mensaje: String) {
+        _uiState.update { it.copy(cargando = false, error = mensaje) }
     }
 
     private fun actualizar(cambio: (RegistroUiState) -> RegistroUiState) {

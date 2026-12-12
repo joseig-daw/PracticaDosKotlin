@@ -18,5 +18,7 @@ data class RegistroUiState(
     val confirmError: String? = null,
 
     val botonHabilitado: Boolean = false,
-    val registroCompletado: Boolean = false
+    val registroCompletado: Boolean = false,
+    val cargando: Boolean = false,
+    val error: String? = null
 )
