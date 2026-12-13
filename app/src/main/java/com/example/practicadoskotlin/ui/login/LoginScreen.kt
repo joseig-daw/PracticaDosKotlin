@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -74,14 +75,14 @@ fun LoginScreen(
         verticalArrangement = Arrangement.Center
     ) {
         Image(
-            painter = painterResource(R.drawable.pizza),
+            painter = painterResource(R.drawable.logo),
             contentDescription = "Logo de la pizzería",
+            contentScale = ContentScale.Fit,
             modifier = Modifier
-                .fillMaxWidth()
-                .size(120.dp)
-                .padding(all = 30.dp),
-            alignment = Alignment.TopCenter
+                .size(140.dp)
+                .align(Alignment.CenterHorizontally)
         )
+        Spacer(Modifier.height(16.dp))
         Text("Iniciar sesión", style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(16.dp))
 

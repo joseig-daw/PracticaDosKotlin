@@ -28,6 +28,31 @@ fun ProductoDTO.tipo(): TipoProducto = when (this) {
     is PastaDTO -> TipoProducto.PASTA
     is BebidaDTO -> TipoProducto.BEBIDA
 }
+
+// Imagen de cada producto según su nombre (el servidor no envía imágenes).
+// Si un producto no tiene imagen propia, se usa la genérica de su tipo.
+@DrawableRes
+fun ProductoDTO.imagen(): Int = when (nombre) {
+    // Pizzas
+    "Pizza Boloñesa" -> R.drawable.pizza_bolonesa
+    "Pizza de Champiñones" -> R.drawable.pizza_champinones
+
+    // Pastas
+    "Pasta Boloñesa" -> R.drawable.pasta_bolonesa
+    "Pasta con Queso" -> R.drawable.pasta_queso
+    "Pasta Carbonara" -> R.drawable.pasta_carbonara
+    "Pasta al Pesto" -> R.drawable.pasta_pesto
+
+    // Bebidas
+    "Cola" -> R.drawable.bebida_cocacola
+
+    // Sin imagen propia: la genérica de su tipo
+    else -> when (tipo()) {
+        TipoProducto.PIZZA -> R.drawable.pizza
+        TipoProducto.PASTA -> R.drawable.pasta
+        TipoProducto.BEBIDA -> R.drawable.bebida
+    }
+}
 // Tamaño de un producto (la pasta no tiene)
 fun ProductoDTO.tamano(): SIZE? = when (this) {
     is PizzaDTO -> size

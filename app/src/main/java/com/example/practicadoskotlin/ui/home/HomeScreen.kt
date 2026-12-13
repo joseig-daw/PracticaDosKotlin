@@ -324,7 +324,7 @@ fun ProductoCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
-        HeroProducto(tipo, item.precioUnitario)
+        HeroProducto(tipo, item.precioUnitario, item.producto.imagen())
 
         Column(
             modifier = Modifier.padding(16.dp),
@@ -366,8 +366,9 @@ fun ProductoCard(
 }
 
 // Zona superior: imagen + etiqueta de tipo + precio
+// Zona superior: foto del producto + etiqueta de tipo + precio
 @Composable
-private fun HeroProducto(tipo: TipoProducto, precio: Double) {
+private fun HeroProducto(tipo: TipoProducto, precio: Double, imagen: Int) {
     val estilo = tipo.estilo()
     val colores = MaterialTheme.colorScheme
 
@@ -375,20 +376,14 @@ private fun HeroProducto(tipo: TipoProducto, precio: Double) {
         modifier = Modifier
             .fillMaxWidth()
             .height(150.dp)
-            .background(
-                Brush.verticalGradient(
-                    listOf(colores.primaryContainer, colores.primaryContainer.copy(alpha = 0.55f))
-                )
-            ),
+            .background(colores.primaryContainer),
         contentAlignment = Alignment.Center
     ) {
         Image(
-            painter = painterResource(estilo.imagen),
-            contentDescription = "Imagen genérica de ${tipo.singular.lowercase()}",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp)
+            painter = painterResource(imagen),
+            contentDescription = "Imagen de ${tipo.singular.lowercase()}",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
         )
 
         // Etiqueta del tipo, arriba a la izquierda
