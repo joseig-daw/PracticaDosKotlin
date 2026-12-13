@@ -18,6 +18,7 @@ import com.example.practicadoskotlin.ui.home.HomeViewModel
 import com.example.practicadoskotlin.ui.login.LoginScreen
 import com.example.practicadoskotlin.ui.login.LoginViewModel
 import com.example.practicadoskotlin.ui.perfil.PerfilScreen
+import com.example.practicadoskotlin.ui.perfil.PerfilViewModel
 import com.example.practicadoskotlin.ui.registro.RegistroScreen
 import com.example.practicadoskotlin.ui.registro.RegistroViewModel
 
@@ -62,7 +63,10 @@ fun AppNavigation(navController: NavHostController) {
         }
 
         composable<PerfilRoute> {
-            PerfilScreen(navController = navController)
+            PerfilScreen(
+                viewModel = viewModel { PerfilViewModel(clienteRepository, sesionRepository) },
+                navController = navController
+            )
         }
     }
 }
