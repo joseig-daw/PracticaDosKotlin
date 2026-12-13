@@ -12,6 +12,7 @@ import com.example.practicadoskotlin.data.repositories.PedidoRepository
 import com.example.practicadoskotlin.data.repositories.ProductoRepository
 import com.example.practicadoskotlin.data.repositories.SesionRepository
 import com.example.practicadoskotlin.ui.carrito.CarritoScreen
+import com.example.practicadoskotlin.ui.carrito.CarritoViewModel
 import com.example.practicadoskotlin.ui.home.HomeScreen
 import com.example.practicadoskotlin.ui.home.HomeViewModel
 import com.example.practicadoskotlin.ui.login.LoginScreen
@@ -54,7 +55,10 @@ fun AppNavigation(navController: NavHostController) {
         }
 
         composable<CarritoRoute> {
-            CarritoScreen(navController = navController)
+            CarritoScreen(
+                viewModel = viewModel { CarritoViewModel(pedidoRepository, sesionRepository) },
+                navController = navController
+            )
         }
 
         composable<PerfilRoute> {
