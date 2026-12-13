@@ -2,7 +2,6 @@ package com.example.practicadoskotlin.ui.home
 
 import androidx.annotation.DrawableRes
 import androidx.compose.material.icons.Icons
-import com.example.practicadoskotlin.R
 import androidx.compose.material.icons.filled.LocalDrink
 import androidx.compose.material.icons.filled.LocalPizza
 import androidx.compose.material.icons.filled.RamenDining
@@ -10,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.example.practicadoskotlin.R
 import com.example.practicadoskotlin.data.modelo.BebidaDTO
 import com.example.practicadoskotlin.data.modelo.PastaDTO
 import com.example.practicadoskotlin.data.modelo.PizzaDTO
