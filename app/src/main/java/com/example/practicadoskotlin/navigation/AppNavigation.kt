@@ -6,7 +6,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.example.practicadoskotlin.data.network.RetrofitInstance
+import com.example.practicadoskotlin.data.repositories.Repositorios
 import com.example.practicadoskotlin.data.repositories.ClienteRepository
 import com.example.practicadoskotlin.data.repositories.PedidoRepository
 import com.example.practicadoskotlin.data.repositories.ProductoRepository
@@ -24,10 +24,10 @@ import com.example.practicadoskotlin.ui.registro.RegistroViewModel
 
 @Composable
 fun AppNavigation(navController: NavHostController) {
-    val productoRepository = remember { ProductoRepository(RetrofitInstance.productoApi) }
-    val clienteRepository = remember { ClienteRepository(RetrofitInstance.clienteApi) }
-    val sesionRepository = remember { SesionRepository() }
-    val pedidoRepository = remember { PedidoRepository(RetrofitInstance.pedidoApi) }
+    val productoRepository = Repositorios.productoRepository
+    val clienteRepository = Repositorios.clienteRepository
+    val sesionRepository = Repositorios.sesionRepository
+    val pedidoRepository = Repositorios.pedidoRepository
     NavHost(
         navController = navController,
         startDestination = LoginRoute
